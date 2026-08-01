@@ -1,1 +1,0 @@
- /home/freecode/antigrav/newsol/.dart_tool/flutter_build/0d354432b911a406117cc39f5f07f986/dart_build_result.json:  /home/freecode/.local/flutter/bin/cache/dart-sdk/version /home/freecode/antigrav/newsol/.dart_tool/package_config.json /home/freecode/antigrav/newsol/pubspec.yaml
