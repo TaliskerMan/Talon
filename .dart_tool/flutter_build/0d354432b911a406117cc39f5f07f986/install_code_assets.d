@@ -1,0 +1,1 @@
+ /home/freecode/antigrav/newsol/.dart_tool/flutter_build/0d354432b911a406117cc39f5f07f986/native_assets.json: 

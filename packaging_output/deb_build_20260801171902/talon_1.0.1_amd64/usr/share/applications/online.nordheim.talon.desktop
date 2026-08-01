@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0.1
+Name=Talon
+GenericName=Talon Klondike Solitaire
+Comment=Modernized Klondike Solitaire card game, forked from aisleriot
+Terminal=false
+Type=Application
+Categories=Game;CardGame;
+Exec=/usr/bin/talon
+Icon=talon
+StartupWMClass=online.nordheim.talon
