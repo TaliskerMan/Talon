@@ -14,4 +14,9 @@ class LocalStore {
 
   Future<bool?> getBool(String key) async => (await _prefs).getBool(key);
   Future<void> setBool(String key, bool value) async => (await _prefs).setBool(key, value);
+
+  // Change Comment: Added getDouble and setDouble to support persisting card scale factors
+  // (e.g., 0.5 for 50% scale on large 43" monitors) in SharedPreferences.
+  Future<double?> getDouble(String key) async => (await _prefs).getDouble(key);
+  Future<void> setDouble(String key, double value) async => (await _prefs).setDouble(key, value);
 }

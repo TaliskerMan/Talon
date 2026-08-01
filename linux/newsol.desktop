@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=newsol
-Comment=Klondike solitaire
-Exec=newsol
-Icon=newsol
+Name=Talon
+Comment=Modernized Klondike Solitaire card game, forked from aisleriot
+Exec=talon
+Icon=talon
 Terminal=false
 Categories=Game;CardGame;

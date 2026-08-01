@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'gpl3_text.dart';
 
 /// Displays the About & Legal information dialog for Talon.
 ///
@@ -23,7 +24,8 @@ class _TalonAboutDialogContent extends StatefulWidget {
 }
 
 class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
-  String _licenseText = 'Loading license text...';
+  String _licenseText = kGpl3FullText;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -31,9 +33,21 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
     _loadLicense();
   }
 
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadLicense() async {
     try {
-      final candidates = ['COPYING.GPL3', 'LICENSE', 'COPYING'];
+      final candidates = [
+        '/usr/share/talon/COPYING.GPL3',
+        '/usr/share/doc/talon/copyright',
+        'COPYING.GPL3',
+        'LICENSE',
+        'COPYING'
+      ];
       for (final name in candidates) {
         final file = File(name);
         if (await file.exists()) {
@@ -48,17 +62,13 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
       }
       if (mounted) {
         setState(() {
-          _licenseText =
-              'GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\n'
-              'Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>\n'
-              'Everyone is permitted to copy and distribute verbatim copies\n'
-              'of this license document, but changing it is not allowed.';
+          _licenseText = kGpl3FullText;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _licenseText = 'Could not load license text: $e';
+          _licenseText = kGpl3FullText;
         });
       }
     }
@@ -84,8 +94,8 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
         ],
       ),
       content: SizedBox(
-        width: 600,
-        height: 480,
+        width: 650,
+        height: 520,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -93,9 +103,9 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
               'Talon — Modernized Klondike Solitaire',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 4),
+            // Change Comment: Updated version display to 1.0.3 matching release auto-increment per CP-AutoIncrement.
             Text(
-              'Version 1.0.0',
+              'Version 1.0.3',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
             ),
             const SizedBox(height: 12),
@@ -171,10 +181,15 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade300),
                 ),
-                child: SingleChildScrollView(
-                  child: Text(
-                    _licenseText,
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+                child: Scrollbar(
+                  thumbVisibility: true,
+                  controller: _scrollController,
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    child: SelectableText(
+                      _licenseText,
+                      style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+                    ),
                   ),
                 ),
               ),

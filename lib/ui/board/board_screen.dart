@@ -33,6 +33,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     final controller = ref.read(gameControllerProvider.notifier);
     final game = ref.watch(gameControllerProvider.select((s) => s.game));
     final soundEnabled = ref.watch(settingsControllerProvider.select((s) => s.soundEnabled));
+    final cardScale = ref.watch(settingsControllerProvider.select((s) => s.cardScale));
 
     bool canAccept(PileRef from, PileRef to, int count) => game.canMove(from, to, count: count);
     void drop(PileRef from, PileRef to, int count) => controller.tryMove(from, to, count: count);
@@ -48,6 +49,39 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
             onPressed: () => ref
                 .read(settingsControllerProvider.notifier)
                 .setSoundEnabled(!soundEnabled),
+          ),
+          IconButton(
+            tooltip: 'Zoom Out (Smaller cards)',
+            icon: const Icon(Icons.zoom_out),
+            onPressed: cardScale > 0.25
+                ? () => ref
+                    .read(settingsControllerProvider.notifier)
+                    .setCardScale(cardScale - 0.1)
+                : null,
+          ),
+          IconButton(
+            tooltip: 'Zoom In (Larger cards)',
+            icon: const Icon(Icons.zoom_in),
+            onPressed: cardScale < 1.5
+                ? () => ref
+                    .read(settingsControllerProvider.notifier)
+                    .setCardScale(cardScale + 0.1)
+                : null,
+          ),
+          PopupMenuButton<double>(
+            tooltip: 'Card size',
+            icon: const Icon(Icons.aspect_ratio),
+            onSelected: (scale) =>
+                ref.read(settingsControllerProvider.notifier).setCardScale(scale),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 0.25, child: Text('25% (Tiny - Laptop)')),
+              PopupMenuItem(value: 0.35, child: Text('35% (Compact)')),
+              PopupMenuItem(value: 0.50, child: Text('50% (Small)')),
+              PopupMenuItem(value: 0.75, child: Text('75% (Medium)')),
+              PopupMenuItem(value: 1.00, child: Text('100% (Normal)')),
+              PopupMenuItem(value: 1.25, child: Text('125% (Large)')),
+              PopupMenuItem(value: 1.50, child: Text('150% (Extra Large)')),
+            ],
           ),
           IconButton(
             tooltip: 'Undo',
@@ -66,9 +100,23 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
+      body: Container(
+        // Change Comment: Added a dark green felt radial gradient background to give the
+        // game board an authentic casino felt look and enhance contrast for smaller card scales.
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.center,
+            radius: 1.2,
+            colors: [
+              Color(0xFF1E5631),
+              Color(0xFF143B21),
+              Color(0xFF0B2213),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -84,64 +132,72 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                   builder: (context, constraints) {
                     const columns = 7;
                     const spacing = 10.0;
-                    final cardWidth =
+                    final defaultCardWidth =
                         (constraints.maxWidth - spacing * (columns - 1)) / columns;
+                    final cardWidth = defaultCardWidth * cardScale;
                     final cardHeight = cardWidth / kCardAspectRatio;
+                    final boardWidth = columns * cardWidth + (columns - 1) * spacing;
 
                     return SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              StockPileView(
-                                pile: game.stock,
-                                canRedeal: game.canRedeal,
-                                width: cardWidth,
-                                height: cardHeight,
-                                onTap: controller.dealFromStock,
-                              ),
-                              SizedBox(width: spacing),
-                              WastePileView(
-                                pile: game.waste,
-                                pileRef: PileRef.waste,
-                                width: cardWidth,
-                                height: cardHeight,
-                                onDoubleTap: doubleTap,
-                              ),
-                              const Spacer(),
-                              for (var i = 0; i < 4; i++) ...[
-                                if (i > 0) SizedBox(width: spacing),
-                                FoundationPileView(
-                                  pile: game.foundations[i],
-                                  pileRef: PileRef.foundation(i),
-                                  width: cardWidth,
-                                  height: cardHeight,
-                                  canAccept: canAccept,
-                                  onDrop: drop,
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          Row(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: boardWidth,
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (var i = 0; i < 7; i++) ...[
-                                if (i > 0) SizedBox(width: spacing),
-                                TableauPileView(
-                                  pile: game.tableaus[i],
-                                  pileRef: PileRef.tableau(i),
-                                  width: cardWidth,
-                                  cardHeight: cardHeight,
-                                  canAccept: canAccept,
-                                  onDrop: drop,
-                                  onDoubleTap: doubleTap,
-                                ),
-                              ],
+                              Row(
+                                children: [
+                                  StockPileView(
+                                    pile: game.stock,
+                                    canRedeal: game.canRedeal,
+                                    width: cardWidth,
+                                    height: cardHeight,
+                                    onTap: controller.dealFromStock,
+                                  ),
+                                  SizedBox(width: spacing),
+                                  WastePileView(
+                                    pile: game.waste,
+                                    pileRef: PileRef.waste,
+                                    width: cardWidth,
+                                    height: cardHeight,
+                                    onDoubleTap: doubleTap,
+                                  ),
+                                  const Spacer(),
+                                  for (var i = 0; i < 4; i++) ...[
+                                    if (i > 0) SizedBox(width: spacing),
+                                    FoundationPileView(
+                                      pile: game.foundations[i],
+                                      pileRef: PileRef.foundation(i),
+                                      width: cardWidth,
+                                      height: cardHeight,
+                                      canAccept: canAccept,
+                                      onDrop: drop,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 18),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (var i = 0; i < 7; i++) ...[
+                                    if (i > 0) SizedBox(width: spacing),
+                                    TableauPileView(
+                                      pile: game.tableaus[i],
+                                      pileRef: PileRef.tableau(i),
+                                      width: cardWidth,
+                                      cardHeight: cardHeight,
+                                      canAccept: canAccept,
+                                      onDrop: drop,
+                                      onDoubleTap: doubleTap,
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
                     );
                   },
@@ -151,6 +207,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
