@@ -9,10 +9,15 @@ import 'drag_layer.dart';
 /// distorting them.
 const double kCardAspectRatio = 316 / 492;
 
+/// Widget representing a single positioned card on the game board.
+///
+/// Copyright (c) 2026 Chuck Talk (chuck@nordheim.online).
+/// Distributed under the GNU General Public License v3.0 (GPL-3.0-or-later).
 class PositionedCard extends StatelessWidget {
   final Card card;
   final double width;
   final double height;
+  final String? themePath;
 
   /// Non-null when this card is a legal drag start; the run being dragged
   /// (bottom-first, from this card to the top of the pile).
@@ -26,6 +31,7 @@ class PositionedCard extends StatelessWidget {
     required this.card,
     required this.width,
     required this.height,
+    this.themePath,
     this.dragRun,
     this.from,
     this.onDoubleTap,
@@ -34,7 +40,7 @@ class PositionedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final face = CardFace(card: card, width: width, height: height);
+    final face = CardFace(card: card, width: width, height: height, themePath: themePath);
 
     Widget child = face;
     if (onDoubleTap != null || onTap != null) {
@@ -44,7 +50,7 @@ class PositionedCard extends StatelessWidget {
     if (dragRun != null && from != null) {
       child = Draggable<CardDragData>(
         data: CardDragData(from: from!, cards: dragRun!),
-        feedback: _DragFeedback(cards: dragRun!, width: width, height: height),
+        feedback: _DragFeedback(cards: dragRun!, width: width, height: height, themePath: themePath),
         childWhenDragging: Opacity(opacity: 0.25, child: child),
         child: child,
       );
@@ -54,16 +60,37 @@ class PositionedCard extends StatelessWidget {
   }
 }
 
+/// Renders the visual representation of a card face or back, dynamically adapting
+/// to built-in PNG assets or extracted GNOME card deck themes.
+// Change Comment: Maintains StatelessWidget design for 100% golden test fidelity while accepting optional themePath.
 class CardFace extends StatelessWidget {
   final Card card;
   final double width;
   final double height;
-  const CardFace({super.key, required this.card, required this.width, required this.height});
+  final String? themePath;
+
+  const CardFace({
+    super.key,
+    required this.card,
+    required this.width,
+    required this.height,
+    this.themePath,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (themePath != null && themePath!.isNotEmpty) {
+      return Image(
+        image: CardAssets.imageProvider(card, themeDirectory: themePath),
+        width: width,
+        height: height,
+        fit: BoxFit.fill,
+        filterQuality: FilterQuality.medium,
+      );
+    }
+
     return Image.asset(
-      CardAssets.pathFor(card),
+      CardAssets.defaultPathFor(card),
       width: width,
       height: height,
       fit: BoxFit.fill,
@@ -76,7 +103,14 @@ class _DragFeedback extends StatelessWidget {
   final List<Card> cards; // bottom-first
   final double width;
   final double height;
-  const _DragFeedback({required this.cards, required this.width, required this.height});
+  final String? themePath;
+
+  const _DragFeedback({
+    required this.cards,
+    required this.width,
+    required this.height,
+    this.themePath,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +128,7 @@ class _DragFeedback extends StatelessWidget {
               child: Material(
                 color: Colors.transparent,
                 elevation: 4,
-                child: CardFace(card: cards[i], width: width, height: height),
+                child: CardFace(card: cards[i], width: width, height: height, themePath: themePath),
               ),
             ),
         ],
