@@ -60,14 +60,36 @@ GNOME_RANK_MAP = {
 CARD_REF_IDS = ['#club_1', '#club_ace', '#spade_1', '#heart_1', '#diamond_1', '#slot', '#back', '#card_back']
 BACK_IDS = ['#back', '#card_back', '#card-back', '#slot', '#club_1', '#spade_1']
 
+# Change Comment: Explicitly disqualified non-compliant and poorly rendering themes per user directive.
+EXPLICIT_DISQUALIFIED = {
+    'neoclassical',
+    'neoclassical_4_color',
+    'anglo',
+    'atlasnye',
+    'atlasnye_skat',
+    'atlasnye-skat',
+    'l-&-h',
+    'paris',
+    'plastic',
+    'tarot',
+    'tango_nuevo',
+    'tango-nuevo',
+    'tigullio',
+    'Атласные'
+}
+
 
 def is_theme_qualified(theme_name):
     """
     Evaluates whether a GNOME card deck theme passes Talon's Strict Quality Certification Gate.
     Returns True only if all 52 card faces + card back exist as full-card SVG elements
-    with crisp resolution and valid aspect ratio.
+    with crisp resolution and valid aspect ratio, and is not explicitly disqualified.
     """
     if not RSVG_AVAILABLE:
+        return False
+
+    norm_name = theme_name.strip()
+    if norm_name in EXPLICIT_DISQUALIFIED or norm_name.replace('_', '-') in EXPLICIT_DISQUALIFIED:
         return False
 
     base_path = pathlib.Path('/usr/share/aisleriot/cards') / theme_name
@@ -201,7 +223,6 @@ def extract_theme(theme_name, target_dir=None, scale_factor=2.5):
     def render_element_crisp(elem_id, out_filename):
         try:
             ok, ink, logical = handle.get_geometry_for_element(elem_id)
-            # Guarantee full card element rendering without scaling low-res inner pips/symbols
             if ok and logical.width >= ref_w * 0.75 and logical.height >= ref_h * 0.75:
                 surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, target_w, target_h)
                 cr = cairo.Context(surface)
