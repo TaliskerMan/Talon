@@ -29,6 +29,12 @@ except Exception as e:
     RSVG_AVAILABLE = False
     RSVG_ERROR = str(e)
 
+try:
+    from PIL import Image
+    PIL_AVAILABLE = True
+except Exception:
+    PIL_AVAILABLE = False
+
 # Standard suit and rank mappings matching Talon's engine and CardAssets keys
 SUITS = ['clubs', 'diamonds', 'hearts', 'spades']
 RANKS = ['ace', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king']
@@ -157,23 +163,38 @@ def extract_theme(theme_name, target_dir=None, scale_factor=2.0):
 
     extracted = 0
 
+    # Change Comment: Enhanced element rendering with exact element scaling and PIL auto-crop for transparent inner SVG padding.
     def render_element_uniform(elem_id, out_filename):
         try:
             ok, ink, logical = handle.get_geometry_for_element(elem_id)
             if ok and logical.width > 2 and logical.height > 2:
                 surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, target_w, target_h)
                 cr = cairo.Context(surface)
-                cr.scale(scale_factor, scale_factor)
+                
+                scale_x = target_w / logical.width
+                scale_y = target_h / logical.height
+                
+                cr.scale(scale_x, scale_y)
                 cr.translate(-logical.x, -logical.y)
 
                 vp = Rsvg.Rectangle()
-                if abs(logical.width - ref_w) < 5.0 and abs(logical.height - ref_h) < 5.0:
-                    vp.x, vp.y, vp.width, vp.height = logical.x, logical.y, logical.width, logical.height
-                else:
-                    vp.x, vp.y, vp.width, vp.height = logical.x, logical.y, ref_w, ref_h
+                vp.x, vp.y, vp.width, vp.height = logical.x, logical.y, logical.width, logical.height
 
                 handle.render_element(cr, elem_id, vp)
                 surface.write_to_png(out_filename)
+
+                if PIL_AVAILABLE:
+                    try:
+                        with Image.open(out_filename) as img:
+                            bbox = img.getbbox()
+                            if bbox:
+                                bw = bbox[2] - bbox[0]
+                                bh = bbox[3] - bbox[1]
+                                if bw < target_w * 0.92 or bh < target_h * 0.92:
+                                    cropped = img.crop(bbox).resize((target_w, target_h), Image.Resampling.LANCZOS)
+                                    cropped.save(out_filename)
+                    except Exception:
+                        pass
                 return True
         except Exception:
             pass
