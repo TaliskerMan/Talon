@@ -24,9 +24,9 @@ class _EmptySlot extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.18),
+        color: Colors.black.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(width * 0.08),
-        border: Border.all(color: Colors.white.withOpacity(0.35), width: 1.5),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
       ),
       child: hint,
     );
@@ -58,6 +58,7 @@ class StockPileView extends StatelessWidget {
     final Widget content = pile.isNotEmpty
         ? (themePath != null && themePath!.isNotEmpty
             ? Image(
+                key: ValueKey('${themePath!}-back'),
                 image: CardAssets.imageProvider(
                   const Card(Suit.spades, Rank.ace, faceUp: false),
                   themeDirectory: themePath,
@@ -66,7 +67,13 @@ class StockPileView extends StatelessWidget {
                 height: height,
                 fit: BoxFit.fill,
               )
-            : Image.asset(CardAssets.back, width: width, height: height, fit: BoxFit.fill))
+            : Image.asset(
+                CardAssets.back,
+                key: const ValueKey('default-back'),
+                width: width,
+                height: height,
+                fit: BoxFit.fill,
+              ))
         : _EmptySlot(
             width: width,
             height: height,
