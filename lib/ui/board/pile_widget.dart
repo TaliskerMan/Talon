@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Card;
 
+import '../../engine/card.dart';
 import '../../engine/klondike_rules.dart';
 import '../../engine/move.dart';
 import '../../engine/pile.dart';
@@ -10,6 +11,7 @@ import 'positioned_card.dart';
 typedef CanAcceptDrop = bool Function(PileRef from, PileRef to, int count);
 typedef OnDrop = void Function(PileRef from, PileRef to, int count);
 
+/// Renders an empty pile placeholder outline.
 class _EmptySlot extends StatelessWidget {
   final double width;
   final double height;
@@ -18,25 +20,27 @@ class _EmptySlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final outline = Theme.of(context).colorScheme.outlineVariant;
     return Container(
       width: width,
       height: height,
-      alignment: Alignment.center,
       decoration: BoxDecoration(
-        border: Border.all(color: outline, width: 1.5),
-        borderRadius: BorderRadius.circular(width * 0.06),
+        color: Colors.black.withOpacity(0.18),
+        borderRadius: BorderRadius.circular(width * 0.08),
+        border: Border.all(color: Colors.white.withOpacity(0.35), width: 1.5),
       ),
       child: hint,
     );
   }
 }
 
+/// Renders the stock pile.
+// Change Comment: Added optional themePath to StockPileView for custom GNOME card back rendering.
 class StockPileView extends StatelessWidget {
   final StockPile pile;
   final bool canRedeal;
   final double width;
   final double height;
+  final String? themePath;
   final VoidCallback onTap;
 
   const StockPileView({
@@ -45,13 +49,24 @@ class StockPileView extends StatelessWidget {
     required this.canRedeal,
     required this.width,
     required this.height,
+    this.themePath,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final Widget content = pile.isNotEmpty
-        ? Image.asset(CardAssets.back, width: width, height: height, fit: BoxFit.fill)
+        ? (themePath != null && themePath!.isNotEmpty
+            ? Image(
+                image: CardAssets.imageProvider(
+                  const Card(Suit.spades, Rank.ace, faceUp: false),
+                  themeDirectory: themePath,
+                ),
+                width: width,
+                height: height,
+                fit: BoxFit.fill,
+              )
+            : Image.asset(CardAssets.back, width: width, height: height, fit: BoxFit.fill))
         : _EmptySlot(
             width: width,
             height: height,
@@ -63,11 +78,14 @@ class StockPileView extends StatelessWidget {
   }
 }
 
+/// Renders the waste pile.
+// Change Comment: Added optional themePath to WastePileView.
 class WastePileView extends StatelessWidget {
   final WastePile pile;
   final PileRef pileRef;
   final double width;
   final double height;
+  final String? themePath;
   final void Function(PileRef from) onDoubleTap;
 
   const WastePileView({
@@ -76,6 +94,7 @@ class WastePileView extends StatelessWidget {
     required this.pileRef,
     required this.width,
     required this.height,
+    this.themePath,
     required this.onDoubleTap,
   });
 
@@ -102,11 +121,12 @@ class WastePileView extends StatelessWidget {
                       card: fanned[i],
                       width: width,
                       height: height,
+                      themePath: themePath,
                       dragRun: [fanned[i]],
                       from: pileRef,
                       onDoubleTap: () => onDoubleTap(pileRef),
                     )
-                  : CardFace(card: fanned[i], width: width, height: height),
+                  : CardFace(card: fanned[i], width: width, height: height, themePath: themePath),
             ),
         ],
       ),
@@ -114,11 +134,14 @@ class WastePileView extends StatelessWidget {
   }
 }
 
+/// Renders a foundation pile.
+// Change Comment: Added optional themePath to FoundationPileView.
 class FoundationPileView extends StatelessWidget {
   final FoundationPile pile;
   final PileRef pileRef;
   final double width;
   final double height;
+  final String? themePath;
   final CanAcceptDrop canAccept;
   final OnDrop onDrop;
 
@@ -128,6 +151,7 @@ class FoundationPileView extends StatelessWidget {
     required this.pileRef,
     required this.width,
     required this.height,
+    this.themePath,
     required this.canAccept,
     required this.onDrop,
   });
@@ -146,6 +170,7 @@ class FoundationPileView extends StatelessWidget {
                 card: pile.topCard!,
                 width: width,
                 height: height,
+                themePath: themePath,
                 dragRun: [pile.topCard!],
                 from: pileRef,
               );
@@ -162,11 +187,14 @@ class FoundationPileView extends StatelessWidget {
   }
 }
 
+/// Renders a tableau pile.
+// Change Comment: Added optional themePath to TableauPileView.
 class TableauPileView extends StatelessWidget {
   final TableauPile pile;
   final PileRef pileRef;
   final double width;
   final double cardHeight;
+  final String? themePath;
   final CanAcceptDrop canAccept;
   final OnDrop onDrop;
   final void Function(PileRef from) onDoubleTap;
@@ -177,6 +205,7 @@ class TableauPileView extends StatelessWidget {
     required this.pileRef,
     required this.width,
     required this.cardHeight,
+    this.themePath,
     required this.canAccept,
     required this.onDrop,
     required this.onDoubleTap,
@@ -223,6 +252,7 @@ class TableauPileView extends StatelessWidget {
                     card: cards[i],
                     width: width,
                     height: cardHeight,
+                    themePath: themePath,
                     dragRun: KlondikeRules.isValidDragStart(pile, i) ? cards.sublist(i) : null,
                     from: pileRef,
                     onDoubleTap: i == cards.length - 1 ? () => onDoubleTap(pileRef) : null,

@@ -22,6 +22,8 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${SCRIPT_DIR}"
 
+export PATH="/home/freecode/flutter/bin:${PATH}"
+
 # Check for required commands
 command -v dpkg-deb >/dev/null 2>&1 || { echo >&2 "dpkg-deb is required but not installed. Aborting."; exit 1; }
 command -v gpg >/dev/null 2>&1 || { echo >&2 "gpg is required but not installed. Aborting."; exit 1; }
@@ -39,9 +41,11 @@ NEW_VERSION="${MAJOR}.${MINOR}.${NEW_PATCH}"
 echo "    Current version: $CURRENT_VERSION"
 echo "    New version: $NEW_VERSION"
 
-# Update version in pubspec.yaml
+# Update version in pubspec.yaml and about_dialog.dart per CP-AutoIncrement
 sed -i.bak "s/^version: .*/version: ${NEW_VERSION}+1/" pubspec.yaml
 rm -f pubspec.yaml.bak
+sed -i.bak "s/Version [0-9]*\.[0-9]*\.[0-9]*/Version ${NEW_VERSION}/" lib/ui/dialogs/about_dialog.dart
+rm -f lib/ui/dialogs/about_dialog.dart.bak
 
 echo "==> Building Flutter Linux release..."
 flutter pub get

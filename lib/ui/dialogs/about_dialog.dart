@@ -88,7 +88,7 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
     return AlertDialog(
       title: Row(
         children: [
-          Image.asset('assets/talon.png', height: 36, errorBuilder: (_, __, ___) => const Icon(Icons.style, size: 36)),
+          Image.asset('assets/talon.png', height: 36, errorBuilder: (context, error, stackTrace) => const Icon(Icons.style, size: 36)),
           const SizedBox(width: 12),
           const Text('About Talon', style: TextStyle(fontWeight: FontWeight.bold)),
         ],
@@ -103,9 +103,9 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
               'Talon — Modernized Klondike Solitaire',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            // Change Comment: Updated version display to 1.0.3 matching release auto-increment per CP-AutoIncrement.
+            // Change Comment: Updated version display to 1.0.8 matching release auto-increment per CP-AutoIncrement.
             Text(
-              'Version 1.0.3',
+              'Version 1.0.8',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
             ),
             const SizedBox(height: 12),
@@ -137,7 +137,7 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
                     Image.asset(
                       'assets/talon.png',
                       height: 54,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.style, size: 54),
+                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.style, size: 54),
                     ),
                     const SizedBox(width: 12),
                     Tooltip(
@@ -148,7 +148,7 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
                         child: Image.asset(
                           'assets/noln.png',
                           height: 54,
-                          errorBuilder: (_, __, ___) => const Icon(Icons.open_in_new, size: 54),
+                          errorBuilder: (context, error, stackTrace) => const Icon(Icons.open_in_new, size: 54),
                         ),
                       ),
                     ),
