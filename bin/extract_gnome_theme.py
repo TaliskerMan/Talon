@@ -41,7 +41,7 @@ GNOME_SUIT_MAP = {
 }
 
 GNOME_RANK_MAP = {
-    'ace': ['1', 'ace'],
+    'ace': ['1', 'ace', 'a'],
     'two': ['2'],
     'three': ['3'],
     'four': ['4'],
@@ -51,12 +51,12 @@ GNOME_RANK_MAP = {
     'eight': ['8'],
     'nine': ['9'],
     'ten': ['10'],
-    'jack': ['jack', 'j'],
-    'queen': ['queen', 'q'],
-    'king': ['king', 'k']
+    'jack': ['jack', 'j', '11'],
+    'queen': ['queen', 'q', '12'],
+    'king': ['king', 'k', '13']
 }
 
-BACK_IDS = ['#back', '#card_back', '#card-back', '#slot']
+BACK_IDS = ['#back', '#card_back', '#card-back', '#slot', '#club_1', '#club_ace', '#spade_1', '#red_back', '#blue_back']
 
 
 def list_available_gnome_themes():
@@ -80,7 +80,7 @@ def list_available_gnome_themes():
 def extract_theme(theme_name, target_dir=None, scale_factor=2.0):
     """
     Renders all 52 card faces and card back from a GNOME card deck SVG file
-    into high-resolution PNGs inside target_dir.
+    into uniform high-resolution PNGs inside target_dir.
     
     :param theme_name: Name of the GNOME theme (e.g. 'anglo', 'paris').
     :param target_dir: Optional custom path. Defaults to ~/.cache/talon/themes/<theme_name>.
@@ -109,26 +109,71 @@ def extract_theme(theme_name, target_dir=None, scale_factor=2.0):
     if not theme_file:
         return {'status': 'error', 'message': f'GNOME card theme file for "{theme_name}" not found.'}
 
-    # Check if all files already exist
-    expected_files = [f'{suit}_{rank}.png' for suit in SUITS for rank in RANKS] + ['back.png']
-    all_exist = all(os.path.exists(os.path.join(target_dir, fname)) for fname in expected_files)
-    if all_exist:
-        return {
-            'status': 'ok',
-            'theme': theme_name,
-            'path': target_dir,
-            'cached': True,
-            'extracted_count': len(expected_files)
-        }
-
     try:
         handle = Rsvg.Handle.new_from_file(theme_file)
     except Exception as e:
         return {'status': 'error', 'message': f'Failed to parse SVG theme "{theme_file}": {e}'}
 
+    # 1. Determine reference card dimensions for uniform deck rendering
+    # Change Comment: Calculates reference card width and height to enforce uniform PNG dimensions for every card in the deck.
+    ref_w, ref_h = None, None
+    for b_id in BACK_IDS:
+        try:
+            ok, ink, logical = handle.get_geometry_for_element(b_id)
+            if ok and logical.width > 10 and 10 < logical.height < 2000:
+                ref_w, ref_h = logical.width, logical.height
+                break
+        except Exception:
+            pass
+
+    if not ref_w:
+        try:
+            dim = handle.get_dimensions()
+            ref_w, ref_h = dim.width, dim.height
+        except Exception:
+            ref_w, ref_h = 150.0, 225.0
+
+    target_w = int(round(ref_w * scale_factor))
+    target_h = int(round(ref_h * scale_factor))
+
+    # Check if all expected uniform files already exist
+    expected_files = [f'{suit}_{rank}.png' for suit in SUITS for rank in RANKS] + ['back.png']
+    all_exist = all(os.path.exists(os.path.join(target_dir, fname)) for fname in expected_files)
+    if all_exist:
+        sample_file = os.path.join(target_dir, 'back.png')
+        try:
+            surface = cairo.ImageSurface.create_from_png(sample_file)
+            if surface.get_width() == target_w and surface.get_height() == target_h:
+                return {
+                    'status': 'ok',
+                    'theme': theme_name,
+                    'path': target_dir,
+                    'cached': True,
+                    'extracted_count': len(expected_files)
+                }
+        except Exception:
+            pass
+
     extracted = 0
 
-    # 1. Render 52 card faces
+    def render_element_uniform(elem_id, out_filename):
+        try:
+            ok, ink, logical = handle.get_geometry_for_element(elem_id)
+            if ok:
+                surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, target_w, target_h)
+                cr = cairo.Context(surface)
+                cr.scale(scale_factor, scale_factor)
+                cr.translate(-logical.x, -logical.y)
+                vp = Rsvg.Rectangle()
+                vp.x, vp.y, vp.width, vp.height = logical.x, logical.y, ref_w, ref_h
+                handle.render_element(cr, elem_id, vp)
+                surface.write_to_png(out_filename)
+                return True
+        except Exception:
+            pass
+        return False
+
+    # 2. Render 52 card faces uniformly
     for suit in SUITS:
         g_suit = GNOME_SUIT_MAP[suit]
         for rank in RANKS:
@@ -137,42 +182,16 @@ def extract_theme(theme_name, target_dir=None, scale_factor=2.0):
             
             for r_variant in possible_ranks:
                 elem_id = f'#{g_suit}_{r_variant}'
-                try:
-                    ok, ink, logical = handle.get_geometry_for_element(elem_id)
-                    if ok and logical.width > 0 and logical.height > 0:
-                        w = int(round(logical.width * scale_factor))
-                        h = int(round(logical.height * scale_factor))
-                        
-                        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-                        cr = cairo.Context(surface)
-                        cr.scale(scale_factor, scale_factor)
-                        cr.translate(-logical.x, -logical.y)
-                        handle.render_element(cr, elem_id, logical)
-                        surface.write_to_png(out_filename)
-                        extracted += 1
-                        break
-                except GLib.GError:
-                    pass
+                if render_element_uniform(elem_id, out_filename):
+                    extracted += 1
+                    break
 
-    # 2. Render Card Back
+    # 3. Render Card Back uniformly
     back_out = os.path.join(target_dir, 'back.png')
     for b_id in BACK_IDS:
-        try:
-            ok, ink, logical = handle.get_geometry_for_element(b_id)
-            if ok and logical.width > 0 and logical.height > 0:
-                w = int(round(logical.width * scale_factor))
-                h = int(round(logical.height * scale_factor))
-                
-                surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-                cr = cairo.Context(surface)
-                cr.scale(scale_factor, scale_factor)
-                cr.translate(-logical.x, -logical.y)
-                handle.render_element(cr, b_id, logical)
-                surface.write_to_png(back_out)
-                extracted += 1
-                break
-        except GLib.GError:
-            pass
+        if render_element_uniform(b_id, back_out):
+            extracted += 1
+            break
 
     return {
         'status': 'ok',
