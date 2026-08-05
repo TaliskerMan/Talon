@@ -41,7 +41,7 @@ GNOME_SUIT_MAP = {
 }
 
 GNOME_RANK_MAP = {
-    'ace': ['1', 'ace', 'a'],
+    'ace': ['1', 'ace', 'a', 'sym_ace', 'ace_sym'],
     'two': ['2'],
     'three': ['3'],
     'four': ['4'],
@@ -56,6 +56,7 @@ GNOME_RANK_MAP = {
     'king': ['king', 'k', '13']
 }
 
+CARD_REF_IDS = ['#club_1', '#club_ace', '#spade_1', '#heart_1', '#diamond_1', '#slot', '#back', '#card_back', '#card-back']
 BACK_IDS = ['#back', '#card_back', '#card-back', '#slot', '#club_1', '#club_ace', '#spade_1', '#red_back', '#blue_back']
 
 
@@ -115,11 +116,11 @@ def extract_theme(theme_name, target_dir=None, scale_factor=2.0):
         return {'status': 'error', 'message': f'Failed to parse SVG theme "{theme_file}": {e}'}
 
     # 1. Determine reference card dimensions for uniform deck rendering
-    # Change Comment: Calculates reference card width and height to enforce uniform PNG dimensions for every card in the deck.
+    # Change Comment: Calculates reference card width and height from card face FIRST to guarantee perfect card scaling across all themes.
     ref_w, ref_h = None, None
-    for b_id in BACK_IDS:
+    for ref_id in CARD_REF_IDS:
         try:
-            ok, ink, logical = handle.get_geometry_for_element(b_id)
+            ok, ink, logical = handle.get_geometry_for_element(ref_id)
             if ok and logical.width > 10 and 10 < logical.height < 2000:
                 ref_w, ref_h = logical.width, logical.height
                 break
@@ -159,13 +160,18 @@ def extract_theme(theme_name, target_dir=None, scale_factor=2.0):
     def render_element_uniform(elem_id, out_filename):
         try:
             ok, ink, logical = handle.get_geometry_for_element(elem_id)
-            if ok:
+            if ok and logical.width > 2 and logical.height > 2:
                 surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, target_w, target_h)
                 cr = cairo.Context(surface)
                 cr.scale(scale_factor, scale_factor)
                 cr.translate(-logical.x, -logical.y)
+
                 vp = Rsvg.Rectangle()
-                vp.x, vp.y, vp.width, vp.height = logical.x, logical.y, ref_w, ref_h
+                if abs(logical.width - ref_w) < 5.0 and abs(logical.height - ref_h) < 5.0:
+                    vp.x, vp.y, vp.width, vp.height = logical.x, logical.y, logical.width, logical.height
+                else:
+                    vp.x, vp.y, vp.width, vp.height = logical.x, logical.y, ref_w, ref_h
+
                 handle.render_element(cr, elem_id, vp)
                 surface.write_to_png(out_filename)
                 return True
