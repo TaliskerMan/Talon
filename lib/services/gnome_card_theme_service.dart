@@ -47,17 +47,21 @@ class GnomeCardThemeService {
 
   /// Extracts and caches the specified GNOME theme into local storage.
   /// Returns the directory path containing extracted PNGs, or null on failure.
-  // Change Comment: Added theme extraction caller using bin/extract_gnome_theme.py helper script.
+  // Change Comment: Enhanced scriptPath resolution with absolute, working directory, and executable relative candidates.
   static Future<String?> ensureThemeExtracted(String themeName) async {
     if (themeName == 'default' || themeName.isEmpty) {
       return null;
     }
 
     try {
+      final exeDir = File(Platform.resolvedExecutable).parent.path;
       final scriptCandidates = [
         'bin/extract_gnome_theme.py',
+        '${Directory.current.path}/bin/extract_gnome_theme.py',
+        '/home/freecode/antigrav/Talon/bin/extract_gnome_theme.py',
         '/usr/share/talon/bin/extract_gnome_theme.py',
-        '../bin/extract_gnome_theme.py',
+        '$exeDir/bin/extract_gnome_theme.py',
+        '$exeDir/../bin/extract_gnome_theme.py',
       ];
 
       String? scriptPath;

@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/klondike_game.dart';
@@ -105,6 +106,9 @@ class SettingsController extends StateNotifier<Settings> {
   /// Sets the active card deck theme (e.g. 'default', 'anglo', 'paris', 'clubkarte').
   // Change Comment: Added setCardTheme to dynamically extract and switch GNOME card deck themes.
   Future<void> setCardTheme(String themeName) async {
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+
     if (themeName == 'default') {
       state = state.copyWith(cardTheme: 'default', extractedThemePath: null);
       await _store.setString(_cardThemeKey, 'default');
@@ -112,6 +116,8 @@ class SettingsController extends StateNotifier<Settings> {
     }
 
     final themePath = await GnomeCardThemeService.ensureThemeExtracted(themeName);
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
     state = state.copyWith(cardTheme: themeName, extractedThemePath: themePath);
     await _store.setString(_cardThemeKey, themeName);
   }

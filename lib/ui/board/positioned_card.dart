@@ -79,8 +79,10 @@ class CardFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final keyString = '${themePath ?? "default"}-${card.assetKey}-${card.faceUp}';
     if (themePath != null && themePath!.isNotEmpty) {
       return Image(
+        key: ValueKey(keyString),
         image: CardAssets.imageProvider(card, themeDirectory: themePath),
         width: width,
         height: height,
@@ -91,6 +93,7 @@ class CardFace extends StatelessWidget {
 
     return Image.asset(
       CardAssets.defaultPathFor(card),
+      key: ValueKey(keyString),
       width: width,
       height: height,
       fit: BoxFit.fill,
