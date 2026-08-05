@@ -60,7 +60,22 @@ class GnomeCardThemeService {
     }
 
     try {
-      final disqualified = {'neoclassical', 'neoclassical_4_color'};
+      final disqualified = {
+        'neoclassical',
+        'neoclassical_4_color',
+        'anglo',
+        'atlasnye',
+        'atlasnye_skat',
+        'atlasnye-skat',
+        'l-&-h',
+        'paris',
+        'plastic',
+        'tarot',
+        'tango_nuevo',
+        'tango-nuevo',
+        'tigullio',
+        'Атласные'
+      };
       final themes = <String>{};
       await for (final entity in dir.list()) {
         if (entity is File) {
