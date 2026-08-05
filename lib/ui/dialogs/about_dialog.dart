@@ -105,7 +105,7 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
             ),
             // Change Comment: Updated version display to 1.0.8 matching release auto-increment per CP-AutoIncrement.
             Text(
-              'Version 1.0.12',
+              'Version 1.0.13',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
             ),
             const SizedBox(height: 12),
