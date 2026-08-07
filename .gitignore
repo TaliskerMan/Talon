@@ -3,3 +3,4 @@ build/
 .dart_tool/
 packaging_output/
 .flutter-plugins-dependencies
+test/golden/failures/

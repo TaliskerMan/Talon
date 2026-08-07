@@ -1,17 +1,25 @@
+import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import '../../engine/card.dart';
+import '../../services/gnome_theme_service.dart';
 
-/// All 52 faces + back are precached once at startup so there is never a
-/// per-frame decode/rasterize that can miss and return a blank image — the
-/// structural fix for aisleriot's "invisible card" rendering bug (see the
-/// design plan §4).
+/// All 52 faces + back are precached or loaded dynamically per theme.
 class CardAssets {
   CardAssets._();
 
   static const String back = 'assets/cards/back.png';
 
-  static String pathFor(Card card) => card.faceUp ? 'assets/cards/${card.assetKey}.png' : back;
+  static String pathFor(Card card, {String themeKey = 'default'}) =>
+      GnomeThemeService.getCardImagePath(themeKey, card.assetKey, card.faceUp);
+
+  static ImageProvider imageProviderFor(Card card, {String themeKey = 'default'}) {
+    final path = pathFor(card, themeKey: themeKey);
+    if (path.startsWith('assets/')) {
+      return AssetImage(path);
+    }
+    return FileImage(File(path));
+  }
 
   static List<String> get allPaths => [
         for (final suit in Suit.values)
@@ -25,3 +33,4 @@ class CardAssets {
     ]);
   }
 }
+

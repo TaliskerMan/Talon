@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../engine/klondike_rules.dart';
 import '../../engine/move.dart';
 import '../../engine/pile.dart';
+import '../../services/gnome_theme_service.dart';
 import '../theme/card_assets.dart';
 import 'drag_layer.dart';
 import 'positioned_card.dart';
@@ -37,6 +39,7 @@ class StockPileView extends StatelessWidget {
   final bool canRedeal;
   final double width;
   final double height;
+  final String cardTheme;
   final VoidCallback onTap;
 
   const StockPileView({
@@ -45,13 +48,19 @@ class StockPileView extends StatelessWidget {
     required this.canRedeal,
     required this.width,
     required this.height,
+    this.cardTheme = 'default',
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final backPath = GnomeThemeService.getCardImagePath(cardTheme, 'back', false);
+    final Widget backImage = backPath.startsWith('assets/')
+        ? Image.asset(backPath, width: width, height: height, fit: BoxFit.fill)
+        : Image.file(File(backPath), width: width, height: height, fit: BoxFit.fill);
+
     final Widget content = pile.isNotEmpty
-        ? Image.asset(CardAssets.back, width: width, height: height, fit: BoxFit.fill)
+        ? backImage
         : _EmptySlot(
             width: width,
             height: height,
@@ -68,6 +77,7 @@ class WastePileView extends StatelessWidget {
   final PileRef pileRef;
   final double width;
   final double height;
+  final String cardTheme;
   final void Function(PileRef from) onDoubleTap;
 
   const WastePileView({
@@ -76,6 +86,7 @@ class WastePileView extends StatelessWidget {
     required this.pileRef,
     required this.width,
     required this.height,
+    this.cardTheme = 'default',
     required this.onDoubleTap,
   });
 
@@ -102,11 +113,12 @@ class WastePileView extends StatelessWidget {
                       card: fanned[i],
                       width: width,
                       height: height,
+                      cardTheme: cardTheme,
                       dragRun: [fanned[i]],
                       from: pileRef,
                       onDoubleTap: () => onDoubleTap(pileRef),
                     )
-                  : CardFace(card: fanned[i], width: width, height: height),
+                  : CardFace(card: fanned[i], width: width, height: height, cardTheme: cardTheme),
             ),
         ],
       ),
@@ -119,6 +131,7 @@ class FoundationPileView extends StatelessWidget {
   final PileRef pileRef;
   final double width;
   final double height;
+  final String cardTheme;
   final CanAcceptDrop canAccept;
   final OnDrop onDrop;
 
@@ -128,6 +141,7 @@ class FoundationPileView extends StatelessWidget {
     required this.pileRef,
     required this.width,
     required this.height,
+    this.cardTheme = 'default',
     required this.canAccept,
     required this.onDrop,
   });
@@ -146,6 +160,7 @@ class FoundationPileView extends StatelessWidget {
                 card: pile.topCard!,
                 width: width,
                 height: height,
+                cardTheme: cardTheme,
                 dragRun: [pile.topCard!],
                 from: pileRef,
               );
@@ -167,6 +182,7 @@ class TableauPileView extends StatelessWidget {
   final PileRef pileRef;
   final double width;
   final double cardHeight;
+  final String cardTheme;
   final CanAcceptDrop canAccept;
   final OnDrop onDrop;
   final void Function(PileRef from) onDoubleTap;
@@ -177,6 +193,7 @@ class TableauPileView extends StatelessWidget {
     required this.pileRef,
     required this.width,
     required this.cardHeight,
+    this.cardTheme = 'default',
     required this.canAccept,
     required this.onDrop,
     required this.onDoubleTap,
@@ -223,6 +240,7 @@ class TableauPileView extends StatelessWidget {
                     card: cards[i],
                     width: width,
                     height: cardHeight,
+                    cardTheme: cardTheme,
                     dragRun: KlondikeRules.isValidDragStart(pile, i) ? cards.sublist(i) : null,
                     from: pileRef,
                     onDoubleTap: i == cards.length - 1 ? () => onDoubleTap(pileRef) : null,
@@ -235,3 +253,4 @@ class TableauPileView extends StatelessWidget {
     );
   }
 }
+

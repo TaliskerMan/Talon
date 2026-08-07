@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Card;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:talon/engine/card.dart';
@@ -17,9 +18,11 @@ void main() {
   const cardWidth = 100.0;
   const cardHeight = cardWidth / (316 / 492);
 
-  Widget harness(Widget child) => MaterialApp(
-        home: Scaffold(
-          body: Center(child: RepaintBoundary(child: child)),
+  Widget harness(Widget child) => ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(child: RepaintBoundary(child: child)),
+          ),
         ),
       );
 

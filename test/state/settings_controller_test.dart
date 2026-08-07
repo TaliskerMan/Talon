@@ -42,5 +42,15 @@ void main() {
 
       expect(controller.debugState.cardScale, equals(0.75));
     });
+
+    test('updates cardTheme and persists value', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore();
+      final controller = SettingsController(store);
+
+      await controller.setCardTheme('anglo_poker');
+      expect(controller.debugState.cardTheme, equals('anglo_poker'));
+      expect(await store.getString('settings.card_theme'), equals('anglo_poker'));
+    });
   });
 }

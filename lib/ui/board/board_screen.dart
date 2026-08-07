@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../engine/move.dart';
+import '../../services/gnome_theme_service.dart';
 import '../../state/game_controller.dart';
 import '../../state/settings_controller.dart';
+import '../dialogs/about_dialog.dart';
 import '../dialogs/new_game_dialog.dart';
 import '../dialogs/win_dialog.dart';
 import '../hud/auto_solve_banner.dart';
@@ -11,8 +13,6 @@ import '../hud/score_widget.dart';
 import '../hud/timer_widget.dart';
 import 'pile_widget.dart';
 import 'positioned_card.dart';
-
-import '../dialogs/about_dialog.dart';
 
 class BoardScreen extends ConsumerStatefulWidget {
   const BoardScreen({super.key});
@@ -34,6 +34,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     final game = ref.watch(gameControllerProvider.select((s) => s.game));
     final soundEnabled = ref.watch(settingsControllerProvider.select((s) => s.soundEnabled));
     final cardScale = ref.watch(settingsControllerProvider.select((s) => s.cardScale));
+    final cardTheme = ref.watch(settingsControllerProvider.select((s) => s.cardTheme));
 
     bool canAccept(PileRef from, PileRef to, int count) => game.canMove(from, to, count: count);
     void drop(PileRef from, PileRef to, int count) => controller.tryMove(from, to, count: count);
@@ -82,6 +83,71 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
               PopupMenuItem(value: 1.25, child: Text('125% (Large)')),
               PopupMenuItem(value: 1.50, child: Text('150% (Extra Large)')),
             ],
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Card deck theme',
+            icon: const Icon(Icons.style),
+            onSelected: (themeKey) async {
+              await ref.read(settingsControllerProvider.notifier).setCardTheme(themeKey);
+            },
+            itemBuilder: (context) {
+              final availableGnomeThemes = GnomeThemeService.getAvailableThemes();
+              return [
+                PopupMenuItem<String>(
+                  value: 'default',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        cardTheme == 'default' ? Icons.check_box : Icons.check_box_outline_blank,
+                        color: cardTheme == 'default'
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.grey,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      const Text('Default PNG Theme'),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem<String>(
+                  enabled: false,
+                  child: Text(
+                    'Installed GNOME Themes:',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
+                for (final t in availableGnomeThemes)
+                  PopupMenuItem<String>(
+                    value: t.key,
+                    enabled: t.isInstalled,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          cardTheme == t.key ? Icons.check_box : Icons.check_box_outline_blank,
+                          color: cardTheme == t.key
+                              ? Theme.of(context).colorScheme.primary
+                              : (t.isInstalled ? Colors.grey : Colors.grey.shade400),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          t.displayName,
+                          style: TextStyle(
+                            color: t.isInstalled ? null : Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ];
+            },
           ),
           IconButton(
             tooltip: 'Undo',
@@ -153,6 +219,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                                     canRedeal: game.canRedeal,
                                     width: cardWidth,
                                     height: cardHeight,
+                                    cardTheme: cardTheme,
                                     onTap: controller.dealFromStock,
                                   ),
                                   SizedBox(width: spacing),
@@ -161,6 +228,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                                     pileRef: PileRef.waste,
                                     width: cardWidth,
                                     height: cardHeight,
+                                    cardTheme: cardTheme,
                                     onDoubleTap: doubleTap,
                                   ),
                                   const Spacer(),
@@ -171,6 +239,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                                       pileRef: PileRef.foundation(i),
                                       width: cardWidth,
                                       height: cardHeight,
+                                      cardTheme: cardTheme,
                                       canAccept: canAccept,
                                       onDrop: drop,
                                     ),
@@ -188,6 +257,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                                       pileRef: PileRef.tableau(i),
                                       width: cardWidth,
                                       cardHeight: cardHeight,
+                                      cardTheme: cardTheme,
                                       canAccept: canAccept,
                                       onDrop: drop,
                                       onDoubleTap: doubleTap,
