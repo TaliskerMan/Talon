@@ -53,12 +53,23 @@ SYFT_BIN="syft"
 if ! command -v syft &> /dev/null; then
     if [ -f "${HOME}/.local/bin/syft" ]; then
         SYFT_BIN="${HOME}/.local/bin/syft"
-    else
-        echo "Warning: syft not found, using fallback SBOM template."
     fi
 fi
 if command -v "$SYFT_BIN" &>/dev/null || [ -f "$SYFT_BIN" ]; then
-    "$SYFT_BIN" dir:. -o cyclonedx-json > Audit/sbom.json || echo '{"bomFormat":"CycloneDX"}' > Audit/sbom.json
+    "$SYFT_BIN" dir:. \
+        --exclude ./venv \
+        --exclude ./android \
+        --exclude ./ios \
+        --exclude ./macos \
+        --exclude ./windows \
+        --exclude ./build \
+        --exclude ./packaging_output \
+        --exclude ./dist \
+        --exclude ./plan \
+        --exclude ./.dart_tool \
+        -o cyclonedx-json > Audit/SBOM-Linux.json || echo '{"bomFormat":"CycloneDX"}' > Audit/SBOM-Linux.json
+    cp Audit/SBOM-Linux.json Audit/SBOM-Linux
+    cp Audit/SBOM-Linux.json Audit/sbom.json
 fi
 
 echo "==> Preparing DEB staging area..."
@@ -146,6 +157,8 @@ cp "${DEB_FILE}.sha512" "${NOBUILDS_DIR}/"
 [ -f "${ARTIFACTS_DIR}/pubkey.asc" ] && cp "${ARTIFACTS_DIR}/pubkey.asc" "${NOBUILDS_DIR}/"
 [ -f COPYING.GPL3 ] && cp COPYING.GPL3 "${NOBUILDS_DIR}/LICENSE" || [ -f LICENSE ] && cp LICENSE "${NOBUILDS_DIR}/" || true
 [ -f README.md ] && cp README.md "${NOBUILDS_DIR}/" || true
+[f Audit/SBOM-Linux.json ] && cp Audit/SBOM-Linux.json "${NOBUILDS_DIR}/" || true
+[ -f Audit/SBOM-Linux ] && cp Audit/SBOM-Linux "${NOBUILDS_DIR}/" || true
 [ -f Audit/sbom.json ] && cp Audit/sbom.json "${NOBUILDS_DIR}/" || true
 
 echo "Generating source tarball..."
