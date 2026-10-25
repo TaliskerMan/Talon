@@ -103,9 +103,9 @@ class _TalonAboutDialogContentState extends State<_TalonAboutDialogContent> {
               'Talon — Modernized Klondike Solitaire',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            // Change Comment: Updated version display to 1.0.8 matching release auto-increment per CP-AutoIncrement.
+            // Change Comment: Updated version display to 1.0.16 matching release auto-increment per CP-AutoIncrement.
             Text(
-              'Version 1.0.15',
+              'Version 1.0.16',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
             ),
             const SizedBox(height: 12),

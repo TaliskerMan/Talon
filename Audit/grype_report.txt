@@ -1,0 +1,2 @@
+NAME     INSTALLED  FIXED IN  TYPE      VULNERABILITY   SEVERITY  EPSS         RISK  
+flutter  3.38.4     3.41.0    dart-pub  CVE-2026-27704  High      0.6% (48th)  0.4

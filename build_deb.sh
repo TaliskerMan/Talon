@@ -22,30 +22,41 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${SCRIPT_DIR}"
 
-export PATH="/home/freecode/flutter/bin:${PATH}"
+export PATH="/home/freecode/.local/flutter/bin:/home/freecode/flutter/bin:${PATH}"
 
 # Check for required commands
 command -v dpkg-deb >/dev/null 2>&1 || { echo >&2 "dpkg-deb is required but not installed. Aborting."; exit 1; }
 command -v gpg >/dev/null 2>&1 || { echo >&2 "gpg is required but not installed. Aborting."; exit 1; }
 
-echo "==> Extracting and incrementing version..."
+NO_BUMP=0
+if [ "${1:-}" = "--no-bump" ]; then
+    NO_BUMP=1
+fi
+
+echo "==> Extracting version..."
 CURRENT_VERSION=$(grep '^version: ' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
-IFS='.' read -r -a VERSION_PARTS <<< "$CURRENT_VERSION"
-MAJOR="${VERSION_PARTS[0]}"
-MINOR="${VERSION_PARTS[1]}"
-PATCH="${VERSION_PARTS[2]}"
 
-NEW_PATCH=$((PATCH + 1))
-NEW_VERSION="${MAJOR}.${MINOR}.${NEW_PATCH}"
+if [ "$NO_BUMP" -eq 1 ]; then
+    NEW_VERSION="$CURRENT_VERSION"
+    echo "    Using existing version: $NEW_VERSION (no bump requested)"
+else
+    IFS='.' read -r -a VERSION_PARTS <<< "$CURRENT_VERSION"
+    MAJOR="${VERSION_PARTS[0]}"
+    MINOR="${VERSION_PARTS[1]}"
+    PATCH="${VERSION_PARTS[2]}"
 
-echo "    Current version: $CURRENT_VERSION"
-echo "    New version: $NEW_VERSION"
+    NEW_PATCH=$((PATCH + 1))
+    NEW_VERSION="${MAJOR}.${MINOR}.${NEW_PATCH}"
 
-# Update version in pubspec.yaml and about_dialog.dart per CP-AutoIncrement
-sed -i.bak "s/^version: .*/version: ${NEW_VERSION}+1/" pubspec.yaml
-rm -f pubspec.yaml.bak
-sed -i.bak "s/Version [0-9]*\.[0-9]*\.[0-9]*/Version ${NEW_VERSION}/" lib/ui/dialogs/about_dialog.dart
-rm -f lib/ui/dialogs/about_dialog.dart.bak
+    echo "    Current version: $CURRENT_VERSION"
+    echo "    New version: $NEW_VERSION"
+
+    # Update version in pubspec.yaml and about_dialog.dart per CP-AutoIncrement
+    sed -i.bak "s/^version: .*/version: ${NEW_VERSION}+1/" pubspec.yaml
+    rm -f pubspec.yaml.bak
+    sed -i.bak "s/Version [0-9]*\.[0-9]*\.[0-9]*/Version ${NEW_VERSION}/" lib/ui/dialogs/about_dialog.dart
+    rm -f lib/ui/dialogs/about_dialog.dart.bak
+fi
 
 echo "==> Building Flutter Linux release..."
 flutter pub get
@@ -160,7 +171,7 @@ cp "${DEB_FILE}.sha512" "${NOBUILDS_DIR}/"
 [ -f "${ARTIFACTS_DIR}/pubkey.asc" ] && cp "${ARTIFACTS_DIR}/pubkey.asc" "${NOBUILDS_DIR}/"
 [ -f COPYING.GPL3 ] && cp COPYING.GPL3 "${NOBUILDS_DIR}/LICENSE" || [ -f LICENSE ] && cp LICENSE "${NOBUILDS_DIR}/" || true
 [ -f README.md ] && cp README.md "${NOBUILDS_DIR}/" || true
-[f Audit/SBOM-Linux.json ] && cp Audit/SBOM-Linux.json "${NOBUILDS_DIR}/" || true
+[ -f Audit/SBOM-Linux.json ] && cp Audit/SBOM-Linux.json "${NOBUILDS_DIR}/" || true
 [ -f Audit/SBOM-Linux ] && cp Audit/SBOM-Linux "${NOBUILDS_DIR}/" || true
 [ -f Audit/sbom.json ] && cp Audit/sbom.json "${NOBUILDS_DIR}/" || true
 
@@ -169,15 +180,24 @@ tar --exclude=build --exclude=.dart_tool --exclude=.git --exclude=packaging_outp
 
 echo "==> Pushing Release to GitHub (optional)..."
 if command -v gh &>/dev/null; then
+    git push origin main 2>/dev/null || true
     git tag -a "v${NEW_VERSION}" -m "Release v${NEW_VERSION}" 2>/dev/null || true
     git push origin "v${NEW_VERSION}" 2>/dev/null || true
+    NOTES_ARG=()
+    if [ -f "Audit/release_notes_v${NEW_VERSION}+1.md" ]; then
+        NOTES_ARG=(--notes-file "Audit/release_notes_v${NEW_VERSION}+1.md")
+    else
+        NOTES_ARG=(--notes "Talon Linux Release v${NEW_VERSION}\n\nSHA512 Checksum:\n\`$SHA512\`")
+    fi
     gh release create "v${NEW_VERSION}" \
         "$DEB_FILE" \
         "${DEB_FILE}.asc" \
         "${DEB_FILE}.sha512" \
         "${ARTIFACTS_DIR}/pubkey.asc" \
+        "Audit/sbom.json" \
+        "${NOBUILDS_DIR}/talon_source.tar.gz" \
         --title "Talon Release v${NEW_VERSION}" \
-        --notes "Talon Linux Release v${NEW_VERSION}\n\nSHA512 Checksum:\n\`$SHA512\`" 2>/dev/null || true
+        "${NOTES_ARG[@]}" 2>/dev/null || true
 fi
 
 echo "==> ShadowAgent Controlled Release Finished. Version $NEW_VERSION is Live at ${NOBUILDS_DIR}!"

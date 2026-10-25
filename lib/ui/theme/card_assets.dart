@@ -28,18 +28,37 @@ class CardAssets {
         defaultBack,
       ];
 
+  /// In-memory cache of resolved ImageProviders to eliminate synchronous
+  /// File.existsSync() filesystem overhead during rendering frames.
+  static final Map<String, ImageProvider> _providerCache = {};
+
+  /// Clears the image provider cache (e.g. when changing themes).
+  static void clearCache() => _providerCache.clear();
+
   /// Returns an [ImageProvider] for rendering either a custom GNOME card theme file
   /// or a built-in asset image depending on whether [themeDirectory] is specified.
-  // Change Comment: Added dynamic ImageProvider resolution supporting FileImage for extracted GNOME card themes.
+  /// Change Comment: Added in-memory provider caching to eliminate frame-rate jank
+  /// caused by repeated synchronous File.existsSync calls.
   static ImageProvider imageProvider(Card card, {String? themeDirectory}) {
+    final key = '${themeDirectory ?? "default"}:${card.assetKey}:${card.faceUp}';
+    final cached = _providerCache[key];
+    if (cached != null) return cached;
+
+    ImageProvider provider;
     if (themeDirectory != null && themeDirectory.isNotEmpty) {
       final fileName = card.faceUp ? '${card.assetKey}.png' : 'back.png';
       final file = File('$themeDirectory/$fileName');
       if (file.existsSync()) {
-        return FileImage(file);
+        provider = FileImage(file);
+      } else {
+        provider = AssetImage(defaultPathFor(card));
       }
+    } else {
+      provider = AssetImage(defaultPathFor(card));
     }
-    return AssetImage(defaultPathFor(card));
+
+    _providerCache[key] = provider;
+    return provider;
   }
 
   /// Precaches default built-in images at app startup.

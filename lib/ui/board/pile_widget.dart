@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Card;
 
 import '../../engine/card.dart';
@@ -195,16 +196,20 @@ class FoundationPileView extends StatelessWidget {
 }
 
 /// Renders a tableau pile.
-// Change Comment: Added optional themePath to TableauPileView.
+// Change Comment: Added minHeight to extend DragTarget drop hit area down the column
+// and updated onDoubleTap to pass the card count for multi-card tableau runs.
 class TableauPileView extends StatelessWidget {
   final TableauPile pile;
   final PileRef pileRef;
   final double width;
   final double cardHeight;
+  final double? minHeight;
   final String? themePath;
   final CanAcceptDrop canAccept;
   final OnDrop onDrop;
-  final void Function(PileRef from) onDoubleTap;
+
+  /// Callback triggered when a card or run in the tableau is double tapped or double clicked.
+  final void Function(PileRef from, int count) onDoubleTap;
 
   const TableauPileView({
     super.key,
@@ -212,6 +217,7 @@ class TableauPileView extends StatelessWidget {
     required this.pileRef,
     required this.width,
     required this.cardHeight,
+    this.minHeight,
     this.themePath,
     required this.canAccept,
     required this.onDrop,
@@ -232,40 +238,49 @@ class TableauPileView extends StatelessWidget {
   Widget build(BuildContext context) {
     final cards = pile.cards;
     final stackHeight = cards.isEmpty ? cardHeight : _offsetFor(cards.length - 1) + cardHeight;
+    final targetHeight = minHeight != null ? math.max(stackHeight, minHeight!) : stackHeight;
 
     return DragTarget<CardDragData>(
+      hitTestBehavior: HitTestBehavior.translucent,
       onWillAcceptWithDetails: (details) =>
           canAccept(details.data.from, pileRef, details.data.cards.length),
       onAcceptWithDetails: (details) => onDrop(details.data.from, pileRef, details.data.cards.length),
       builder: (context, candidates, rejected) {
         final highlighted = candidates.isNotEmpty;
-        return Container(
+        return SizedBox(
           width: width,
-          height: stackHeight,
-          decoration: highlighted
-              ? BoxDecoration(
-                  border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2),
-                  borderRadius: BorderRadius.circular(width * 0.06),
-                )
-              : null,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              if (cards.isEmpty) _EmptySlot(width: width, height: cardHeight),
-              for (var i = 0; i < cards.length; i++)
-                Positioned(
-                  top: _offsetFor(i),
-                  child: PositionedCard(
-                    card: cards[i],
-                    width: width,
-                    height: cardHeight,
-                    themePath: themePath,
-                    dragRun: KlondikeRules.isValidDragStart(pile, i) ? cards.sublist(i) : null,
-                    from: pileRef,
-                    onDoubleTap: i == cards.length - 1 ? () => onDoubleTap(pileRef) : null,
-                  ),
-                ),
-            ],
+          height: targetHeight,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              width: width,
+              height: stackHeight,
+              decoration: highlighted
+                  ? BoxDecoration(
+                      border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2),
+                      borderRadius: BorderRadius.circular(width * 0.06),
+                    )
+                  : null,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (cards.isEmpty) _EmptySlot(width: width, height: cardHeight),
+                  for (var i = 0; i < cards.length; i++)
+                    Positioned(
+                      top: _offsetFor(i),
+                      child: PositionedCard(
+                        card: cards[i],
+                        width: width,
+                        height: cardHeight,
+                        themePath: themePath,
+                        dragRun: KlondikeRules.isValidDragStart(pile, i) ? cards.sublist(i) : null,
+                        from: pileRef,
+                        onDoubleTap: cards[i].faceUp ? () => onDoubleTap(pileRef, cards.length - i) : null,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         );
       },

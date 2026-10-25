@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talon/engine/card.dart';
 import 'package:talon/engine/klondike_game.dart';
+import 'package:talon/engine/klondike_rules.dart';
 import 'package:talon/engine/move.dart';
 import 'package:talon/engine/pile.dart';
 
@@ -263,6 +264,54 @@ void main() {
         ],
       );
       expect(game.findAnyFoundationMove(), isNull);
+    });
+  });
+
+  group('KlondikeRules.autoTableauTarget', () {
+    test('finds target tableau for opposite color descending rank', () {
+      final tableaus = [
+        TableauPile(const [Card(Suit.spades, Rank.eight, faceUp: true)]),
+        TableauPile(const [Card(Suit.hearts, Rank.seven, faceUp: true)]),
+        TableauPile(const []),
+      ];
+      final target = KlondikeRules.autoTableauTarget(
+        movingCards: const [Card(Suit.hearts, Rank.seven, faceUp: true)],
+        tableaus: tableaus,
+        fromTableauIndex: 1,
+        isExposingHiddenCard: false,
+      );
+      expect(target, 0);
+    });
+
+    test('moves King to empty tableau if uncovering hidden card', () {
+      final tableaus = [
+        TableauPile(const [
+          Card(Suit.spades, Rank.two, faceUp: false),
+          Card(Suit.spades, Rank.king, faceUp: true),
+        ]),
+        TableauPile(const []),
+      ];
+      final target = KlondikeRules.autoTableauTarget(
+        movingCards: const [Card(Suit.spades, Rank.king, faceUp: true)],
+        tableaus: tableaus,
+        fromTableauIndex: 0,
+        isExposingHiddenCard: true,
+      );
+      expect(target, 1);
+    });
+
+    test('does not move King to empty tableau if already sitting alone on empty tableau', () {
+      final tableaus = [
+        TableauPile(const [Card(Suit.spades, Rank.king, faceUp: true)]),
+        TableauPile(const []),
+      ];
+      final target = KlondikeRules.autoTableauTarget(
+        movingCards: const [Card(Suit.spades, Rank.king, faceUp: true)],
+        tableaus: tableaus,
+        fromTableauIndex: 0,
+        isExposingHiddenCard: false,
+      );
+      expect(target, isNull);
     });
   });
 }

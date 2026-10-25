@@ -38,7 +38,7 @@ void main() {
       cardHeight: cardHeight,
       canAccept: (_, _, _) => false,
       onDrop: (_, _, _) {},
-      onDoubleTap: (_) {},
+      onDoubleTap: (_, _) {},
     );
     await precache(tester, widget);
     await expectLater(find.byType(RepaintBoundary).first, matchesGoldenFile('goldens/tableau_empty.png'));
@@ -52,7 +52,7 @@ void main() {
       cardHeight: cardHeight,
       canAccept: (_, _, _) => false,
       onDrop: (_, _, _) {},
-      onDoubleTap: (_) {},
+      onDoubleTap: (_, _) {},
     );
     await precache(tester, widget);
     await expectLater(
@@ -77,7 +77,7 @@ void main() {
       cardHeight: cardHeight,
       canAccept: (_, _, _) => false,
       onDrop: (_, _, _) {},
-      onDoubleTap: (_) {},
+      onDoubleTap: (_, _) {},
     );
     await precache(tester, widget);
     await expectLater(
@@ -98,7 +98,7 @@ void main() {
       cardHeight: cardHeight,
       canAccept: (_, _, _) => false,
       onDrop: (_, _, _) {},
-      onDoubleTap: (_) {},
+      onDoubleTap: (_, _) {},
     );
     await precache(tester, widget);
 

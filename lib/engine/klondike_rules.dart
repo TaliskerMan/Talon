@@ -42,4 +42,43 @@ class KlondikeRules {
     }
     return null;
   }
+
+  /// Change Comment: Added autoTableauTarget to find valid tableau destinations
+  /// when double-clicking cards or runs that cannot (or should not yet) move to foundation.
+  /// Finds an eligible tableau pile index for [movingCards] to land on, or null.
+  /// When [fromTableauIndex] is specified, excludes the source pile and avoids pointless
+  /// moves between empty tableau piles unless [isExposingHiddenCard] is true.
+  static int? autoTableauTarget({
+    required List<Card> movingCards,
+    required List<TableauPile> tableaus,
+    int? fromTableauIndex,
+    bool isExposingHiddenCard = false,
+  }) {
+    if (movingCards.isEmpty) return null;
+
+    // 1. Prioritize non-empty tableau stacks that can legally accept the cards.
+    for (var i = 0; i < tableaus.length; i++) {
+      if (fromTableauIndex != null && i == fromTableauIndex) continue;
+      final target = tableaus[i];
+      if (target.isNotEmpty && target.canAccept(movingCards)) {
+        return i;
+      }
+    }
+
+    // 2. If moving a King (or run headed by a King), allow moving to an empty
+    // tableau pile only if moving from waste, or if moving from a tableau pile
+    // uncovers an unrevealed face-down card.
+    if (movingCards.first.rank == Rank.king) {
+      if (fromTableauIndex == null || isExposingHiddenCard) {
+        for (var i = 0; i < tableaus.length; i++) {
+          if (fromTableauIndex != null && i == fromTableauIndex) continue;
+          if (tableaus[i].isEmpty) {
+            return i;
+          }
+        }
+      }
+    }
+
+    return null;
+  }
 }

@@ -89,13 +89,52 @@ class GameController extends StateNotifier<GameState> {
     return true;
   }
 
-  /// aisleriot's double-click-to-foundation shortcut.
-  bool doubleClick(PileRef from) {
+  /// Change Comment: Enhanced doubleClick to support count and intelligently fallback
+  /// to valid tableau stacks when a foundation target is not available.
+  /// Solitaire double-click shortcut: moves the card or run to an eligible
+  /// foundation pile (first priority), or to an eligible tableau stack (second priority).
+  bool doubleClick(PileRef from, {int count = 1}) {
     final pile = state.game.pileAt(from);
-    if (pile.isEmpty) return false;
-    final target = KlondikeRules.autoFoundationTarget(pile.topCard!, state.game.foundations);
-    if (target == null) return false;
-    return tryMove(from, PileRef.foundation(target));
+    if (pile.isEmpty || count <= 0 || count > pile.cards.length) return false;
+
+    // 1. Single-card moves prioritize foundation stacks.
+    if (count == 1) {
+      final foundationTarget =
+          KlondikeRules.autoFoundationTarget(pile.topCard!, state.game.foundations);
+      if (foundationTarget != null) {
+        return tryMove(from, PileRef.foundation(foundationTarget), count: 1);
+      }
+    }
+
+    // 2. Next, check if the cards can legally build onto a tableau pile.
+    final movingCards = pile.cards.sublist(pile.cards.length - count);
+    final fromTableau = from.kind == PileKind.tableau ? from.index : null;
+    final isExposing = from.kind == PileKind.tableau
+        ? (pile.cards.length > count &&
+            !pile.cards[pile.cards.length - count - 1].faceUp)
+        : false;
+
+    final tableauTarget = KlondikeRules.autoTableauTarget(
+      movingCards: movingCards,
+      tableaus: state.game.tableaus,
+      fromTableauIndex: fromTableau,
+      isExposingHiddenCard: isExposing,
+    );
+    if (tableauTarget != null) {
+      return tryMove(from, PileRef.tableau(tableauTarget), count: count);
+    }
+
+    // 3. Fallback: If a run was clicked but could not move to a tableau, check
+    // if the topmost single card can jump to a foundation.
+    if (count > 1) {
+      final foundationTarget =
+          KlondikeRules.autoFoundationTarget(pile.topCard!, state.game.foundations);
+      if (foundationTarget != null) {
+        return tryMove(from, PileRef.foundation(foundationTarget), count: 1);
+      }
+    }
+
+    return false;
   }
 
   Future<void> autoSolve({Duration stepDelay = const Duration(milliseconds: 180)}) async {

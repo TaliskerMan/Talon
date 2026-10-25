@@ -12,8 +12,10 @@ const double kCardAspectRatio = 316 / 492;
 /// Widget representing a single positioned card on the game board.
 ///
 /// Copyright (c) 2026 Chuck Talk (chuck@nordheim.online).
-/// Distributed under the GNU General Public License v3.0 (GPL-3.0-or-later).
-class PositionedCard extends StatelessWidget {
+/// Change Comment: Converted PositionedCard to a StatefulWidget with raw pointer-down
+/// timestamp tracking via Listener to eliminate gesture arena cancellation between Draggable
+/// and DoubleTapGestureRecognizer on desktop mice.
+class PositionedCard extends StatefulWidget {
   final Card card;
   final double width;
   final double height;
@@ -39,19 +41,61 @@ class PositionedCard extends StatelessWidget {
   });
 
   @override
+  State<PositionedCard> createState() => _PositionedCardState();
+}
+
+class _PositionedCardState extends State<PositionedCard> {
+  int _lastPointerDown = 0;
+
+  void _onPointerDown(PointerDownEvent event) {
+    if (widget.onDoubleTap == null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    // Standard desktop double-click detection window (350ms) that is immune
+    // to mouse jitter canceling Flutter's DoubleTapGestureRecognizer during drag recognition.
+    if (now - _lastPointerDown <= 350) {
+      _lastPointerDown = 0;
+      widget.onDoubleTap!();
+    } else {
+      _lastPointerDown = now;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final face = CardFace(card: card, width: width, height: height, themePath: themePath);
+    final face = RepaintBoundary(
+      child: CardFace(
+        card: widget.card,
+        width: widget.width,
+        height: widget.height,
+        themePath: widget.themePath,
+      ),
+    );
 
     Widget child = face;
-    if (onDoubleTap != null || onTap != null) {
-      child = GestureDetector(onDoubleTap: onDoubleTap, onTap: onTap, child: child);
+    if (widget.onDoubleTap != null || widget.onTap != null) {
+      child = Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _onPointerDown,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onDoubleTap: widget.onDoubleTap,
+          onTap: widget.onTap,
+          child: child,
+        ),
+      );
     }
 
-    if (dragRun != null && from != null) {
+    if (widget.dragRun != null && widget.from != null) {
       child = Draggable<CardDragData>(
-        data: CardDragData(from: from!, cards: dragRun!),
-        feedback: _DragFeedback(cards: dragRun!, width: width, height: height, themePath: themePath),
-        childWhenDragging: Opacity(opacity: 0.25, child: child),
+        data: CardDragData(from: widget.from!, cards: widget.dragRun!),
+        dragAnchorStrategy: childDragAnchorStrategy,
+        feedback: _DragFeedback(
+          cards: widget.dragRun!,
+          width: widget.width,
+          height: widget.height,
+          themePath: widget.themePath,
+        ),
+        childWhenDragging: Opacity(opacity: 0.25, child: face),
         child: child,
       );
     }
@@ -119,22 +163,31 @@ class _DragFeedback extends StatelessWidget {
   Widget build(BuildContext context) {
     final overlap = height * 0.28;
     final totalHeight = height + overlap * (cards.length - 1);
-    return SizedBox(
-      width: width,
-      height: totalHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (var i = 0; i < cards.length; i++)
-            Positioned(
-              top: overlap * i,
-              child: Material(
-                color: Colors.transparent,
-                elevation: 4,
-                child: CardFace(card: cards[i], width: width, height: height, themePath: themePath),
+    // Change Comment: Wrapped drag feedback in RepaintBoundary to prevent expensive
+    // repainting of card faces during 60/120fps mouse drag movements.
+    return RepaintBoundary(
+      child: SizedBox(
+        width: width,
+        height: totalHeight,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (var i = 0; i < cards.length; i++)
+              Positioned(
+                top: overlap * i,
+                child: Material(
+                  color: Colors.transparent,
+                  elevation: 6,
+                  child: CardFace(
+                    card: cards[i],
+                    width: width,
+                    height: height,
+                    themePath: themePath,
+                  ),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

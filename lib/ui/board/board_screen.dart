@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,7 +67,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
 
     bool canAccept(PileRef from, PileRef to, int count) => game.canMove(from, to, count: count);
     void drop(PileRef from, PileRef to, int count) => controller.tryMove(from, to, count: count);
-    void doubleTap(PileRef from) => controller.doubleClick(from);
+    // Change Comment: Supported optional count parameter to enable double-clicking multi-card runs to tableau or foundation.
+    void doubleTap(PileRef from, {int count = 1}) => controller.doubleClick(from, count: count);
 
     return CallbackShortcuts(
       bindings: {
@@ -219,6 +221,11 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                           final cardWidth = defaultCardWidth * cardScale;
                           final cardHeight = cardWidth / kCardAspectRatio;
                           final boardWidth = columns * cardWidth + (columns - 1) * spacing;
+                          // Change Comment: Compute minTableauHeight so drop targets extend down the column
+                          // preventing drag bounce-backs on short or empty tableau columns.
+                          final minTableauHeight = constraints.maxHeight.isFinite
+                              ? math.max(cardHeight * 3.5, constraints.maxHeight - cardHeight - 60.0)
+                              : cardHeight * 4.0;
 
                           return SingleChildScrollView(
                             child: Align(
@@ -245,7 +252,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                                           width: cardWidth,
                                           height: cardHeight,
                                           themePath: themePath,
-                                          onDoubleTap: doubleTap,
+                                          onDoubleTap: (from) => doubleTap(from, count: 1),
                                         ),
                                         const Spacer(),
                                         for (var i = 0; i < 4; i++) ...[
@@ -273,10 +280,11 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                                             pileRef: PileRef.tableau(i),
                                             width: cardWidth,
                                             cardHeight: cardHeight,
+                                            minHeight: minTableauHeight,
                                             themePath: themePath,
                                             canAccept: canAccept,
                                             onDrop: drop,
-                                            onDoubleTap: doubleTap,
+                                            onDoubleTap: (from, count) => doubleTap(from, count: count),
                                           ),
                                         ],
                                       ],
