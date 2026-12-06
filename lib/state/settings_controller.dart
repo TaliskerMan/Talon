@@ -1,10 +1,20 @@
+// Change Comment (2026-12-06, v1.0.17, CP-ChangeComments / CP-Logging):
+// Updated SettingsController.setCardTheme to return bool indicating whether theme
+// extraction succeeded, preserve the active theme on failure instead of silently
+// resetting extractedThemePath to null, allow injecting a theme extractor for unit
+// testing, and fall back cleanly to 'default' during _load() if a saved theme fails.
+
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/klondike_game.dart';
 import '../persistence/local_store.dart';
 import '../services/gnome_card_theme_service.dart';
+import '../services/talon_logger.dart';
 import '../ui/theme/card_assets.dart';
+
+/// Function signature for resolving or extracting a GNOME card theme directory.
+typedef ThemeExtractor = Future<String?> Function(String themeName);
 
 /// Holds application-wide settings state including draw mode, sound preference,
 /// card scale factor, and active GNOME card deck theme.
@@ -31,6 +41,7 @@ class Settings {
     this.extractedThemePath,
   });
 
+  /// Returns a copy of [Settings] with the provided fields replaced.
   Settings copyWith({
     DrawMode? drawMode,
     bool? soundEnabled,
@@ -54,25 +65,39 @@ const _sentinel = Object();
 /// Manages loading and persisting user preferences in [LocalStore].
 class SettingsController extends StateNotifier<Settings> {
   final LocalStore _store;
+  final ThemeExtractor _extractTheme;
 
   static const _drawModeKey = 'settings.draw_mode';
   static const _soundKey = 'settings.sound_enabled';
   static const _cardScaleKey = 'settings.card_scale';
   static const _cardThemeKey = 'settings.card_theme';
 
-  SettingsController(this._store) : super(const Settings()) {
+  /// Creates a [SettingsController] backed by [_store] and an optional custom
+  /// [extractTheme] resolver (defaulting to [GnomeCardThemeService.ensureThemeExtracted]).
+  SettingsController(
+    this._store, {
+    ThemeExtractor? extractTheme,
+  })  : _extractTheme = extractTheme ?? GnomeCardThemeService.ensureThemeExtracted,
+        super(const Settings()) {
     _load();
   }
 
+  /// Loads persisted settings from [LocalStore] and validates any saved custom card theme.
   Future<void> _load() async {
     final drawModeName = await _store.getString(_drawModeKey);
     final soundEnabled = await _store.getBool(_soundKey);
     final cardScale = await _store.getDouble(_cardScaleKey);
-    final cardTheme = await _store.getString(_cardThemeKey) ?? 'default';
+    var cardTheme = await _store.getString(_cardThemeKey) ?? 'default';
 
     String? themePath;
     if (cardTheme != 'default') {
-      themePath = await GnomeCardThemeService.ensureThemeExtracted(cardTheme);
+      themePath = await _extractTheme(cardTheme);
+      if (themePath == null) {
+        TalonLogger.warn(
+          'Saved card theme "$cardTheme" could not be loaded on startup; reverting to default.',
+        );
+        cardTheme = 'default';
+      }
     }
 
     state = Settings(
@@ -82,6 +107,14 @@ class SettingsController extends StateNotifier<Settings> {
       cardTheme: cardTheme,
       extractedThemePath: themePath,
     );
+  }
+
+  /// Clears Talon's in-memory provider cache and Flutter's image cache so newly
+  /// selected card-face textures render immediately.
+  void _evictImageCaches() {
+    CardAssets.clearCache();
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
   }
 
   /// Sets the draw mode (Draw 1 or Draw 3 cards).
@@ -104,26 +137,32 @@ class SettingsController extends StateNotifier<Settings> {
     await _store.setDouble(_cardScaleKey, clampedScale);
   }
 
-  /// Sets the active card deck theme (e.g. 'default', 'anglo', 'paris', 'clubkarte').
-  // Change Comment: Added setCardTheme to dynamically extract and switch GNOME card deck themes.
-  // Clears in-memory card asset cache to ensure new theme textures are loaded immediately.
-  Future<void> setCardTheme(String themeName) async {
-    CardAssets.clearCache();
-    PaintingBinding.instance.imageCache.clear();
-    PaintingBinding.instance.imageCache.clearLiveImages();
-
+  /// Sets the active card deck theme (e.g. `'default'`, `'clubkarte'`, `'adler'`).
+  ///
+  /// Returns `true` when the card face theme was switched and persisted, or `false`
+  /// if extraction failed (in which case the previously active theme is preserved).
+  Future<bool> setCardTheme(String themeName) async {
     if (themeName == 'default') {
+      _evictImageCaches();
       state = state.copyWith(cardTheme: 'default', extractedThemePath: null);
       await _store.setString(_cardThemeKey, 'default');
-      return;
+      TalonLogger.info('Switched card deck theme to default PNG theme.');
+      return true;
     }
 
-    final themePath = await GnomeCardThemeService.ensureThemeExtracted(themeName);
-    CardAssets.clearCache();
-    PaintingBinding.instance.imageCache.clear();
-    PaintingBinding.instance.imageCache.clearLiveImages();
+    final themePath = await _extractTheme(themeName);
+    if (themePath == null || themePath.isEmpty) {
+      TalonLogger.error(
+        'Card theme switch to "$themeName" failed; preserving active theme "${state.cardTheme}".',
+      );
+      return false;
+    }
+
+    _evictImageCaches();
     state = state.copyWith(cardTheme: themeName, extractedThemePath: themePath);
     await _store.setString(_cardThemeKey, themeName);
+    TalonLogger.info('Switched card deck theme to "$themeName" ($themePath).');
+    return true;
   }
 }
 
