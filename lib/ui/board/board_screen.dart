@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../engine/move.dart';
 import '../../services/gnome_card_theme_service.dart';
+import '../../services/talon_logger.dart';
 import '../../state/game_controller.dart';
 import '../../state/settings_controller.dart';
 import '../dialogs/about_dialog.dart';
@@ -50,6 +51,23 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     }
   }
 
+  /// Handles card deck theme selection and displays a visible notice if extraction fails.
+  // Change Comment (2026-12-06, v1.0.17, CP-ChangeComments): Surface feedback via SnackBar
+  // when a card-face theme fails to load instead of silently leaving default cards unchanged.
+  Future<void> _onSelectCardTheme(String theme) async {
+    final applied = await ref.read(settingsControllerProvider.notifier).setCardTheme(theme);
+    if (!applied && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not load card theme "$theme". Ensure gnome-cards-data and Python Rsvg '
+            'dependencies are installed (details: ${TalonLogger.logFilePath}).',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(gameControllerProvider.select((s) => s.game.isWon), (previous, isWon) {
@@ -90,20 +108,26 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                     .read(settingsControllerProvider.notifier)
                     .setSoundEnabled(!soundEnabled),
               ),
-              // Change Comment: Added Theme Picker popup menu to select installed GNOME card deck themes or default deck.
+              // Change Comment (2026-12-06, v1.0.17): Use checked radio indicator on Default theme
+              // as well and invoke `_onSelectCardTheme` so failed theme switches surface user feedback.
               PopupMenuButton<String>(
                 tooltip: 'Card Deck Theme (${currentTheme == 'default' ? 'Default' : 'GNOME: $currentTheme'})',
                 icon: const Icon(Icons.style),
-                onSelected: (theme) =>
-                    ref.read(settingsControllerProvider.notifier).setCardTheme(theme),
+                onSelected: _onSelectCardTheme,
                 itemBuilder: (context) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'default',
                     child: Row(
                       children: [
-                        Icon(Icons.check_circle_outline, size: 18),
-                        SizedBox(width: 8),
-                        Text('Default PNG Theme'),
+                        Icon(
+                          currentTheme == 'default'
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked,
+                          size: 16,
+                          color: currentTheme == 'default' ? Colors.blueAccent : Colors.grey,
+                        ),
+                        const SizedBox(width: 8),
+                        const Text('Default PNG Theme'),
                       ],
                     ),
                   ),

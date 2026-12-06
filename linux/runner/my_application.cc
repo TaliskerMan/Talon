@@ -1,3 +1,9 @@
+// Change Comment (2026-12-06, v1.0.17, CP-NativeRunnerCleanCode / CP-ChangeComments / CP-Comments):
+// Cleaned C++17 GTK runner to satisfy SonarQube Cloud rules (`cpp:S5827`, `cpp:S6004`,
+// `cpp:S125`, `cpp:S1172`, `cpp:S1186`): adopted `auto*` with GTK cast macros, scoped
+// `GError` inside the `if` init-statement, unnamed unused callback parameters, removed
+// dead commented-out template lines, and documented `my_application_init`.
+
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
@@ -14,15 +20,15 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-// Called when first Flutter frame received.
-static void first_frame_cb(MyApplication* self, FlView* view) {
+/// Reveals the top-level GTK window as soon as Flutter renders its first frame.
+static void first_frame_cb(MyApplication* /*self*/, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
-// Implements GApplication::activate.
+/// Implements GApplication::activate by constructing the main window and Flutter view.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
-  GtkWindow* window =
+  auto* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
   // Use a header bar when running in GNOME as this is the common style used
@@ -43,18 +49,19 @@ static void my_application_activate(GApplication* application) {
   }
 #endif
   if (use_header_bar) {
-    GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
+    auto* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    // Change Comment: Updated window header bar title from newsol to Talon.
     gtk_header_bar_set_title(header_bar, "Talon");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    // Change Comment: Updated native window title from newsol to Talon.
     gtk_window_set_title(window, "Talon");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  constexpr int kDefaultWindowWidth = 1280;
+  constexpr int kDefaultWindowHeight = 720;
+  gtk_window_set_default_size(window, kDefaultWindowWidth,
+                              kDefaultWindowHeight);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
@@ -80,7 +87,7 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
-// Implements GApplication::local_command_line.
+/// Implements GApplication::local_command_line to forward CLI args to Dart.
 static gboolean my_application_local_command_line(GApplication* application,
                                                   gchar*** arguments,
                                                   int* exit_status) {
@@ -88,8 +95,8 @@ static gboolean my_application_local_command_line(GApplication* application,
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
 
-  g_autoptr(GError) error = nullptr;
-  if (!g_application_register(application, nullptr, &error)) {
+  if (g_autoptr(GError) error = nullptr;
+      !g_application_register(application, nullptr, &error)) {
     g_warning("Failed to register: %s", error->message);
     *exit_status = 1;
     return TRUE;
@@ -101,31 +108,24 @@ static gboolean my_application_local_command_line(GApplication* application,
   return TRUE;
 }
 
-// Implements GApplication::startup.
+/// Implements GApplication::startup and chains up to the parent GTK class.
 static void my_application_startup(GApplication* application) {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application startup.
-
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
 }
 
-// Implements GApplication::shutdown.
+/// Implements GApplication::shutdown and chains up to the parent GTK class.
 static void my_application_shutdown(GApplication* application) {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application shutdown.
-
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
 
-// Implements GObject::dispose.
+/// Implements GObject::dispose to release duplicated Dart entrypoint arguments.
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
+/// Wires GApplication and GObject virtual methods for MyApplication.
 static void my_application_class_init(MyApplicationClass* klass) {
   G_APPLICATION_CLASS(klass)->activate = my_application_activate;
   G_APPLICATION_CLASS(klass)->local_command_line =
@@ -135,8 +135,13 @@ static void my_application_class_init(MyApplicationClass* klass) {
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
 }
 
-static void my_application_init(MyApplication* self) {}
+/// Required GObject instance initializer generated for G_DEFINE_TYPE.
+static void my_application_init(MyApplication* /*self*/) {
+  // Intentionally empty: GObject requires an instance init callback, while
+  // per-instance fields are populated in local_command_line and activate.
+}
 
+/// Allocates and configures a new MyApplication GTK instance.
 MyApplication* my_application_new() {
   // Set the program name to the application ID, which helps various systems
   // like GTK and desktop environments map this running application to its

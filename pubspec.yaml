@@ -1,11 +1,15 @@
+# Change Comment (2026-12-06, CP-AutoIncrement / CVE-2026-27704 / CP-ChangeComments):
+# Bumped release version to 1.0.17+1 for GNOME card-face switching fix and enforced
+# Flutter >=3.41.0 SDK floor.
 name: talon
 description: "Talon — a modernized Klondike solitaire, forked from aisleriot."
 publish_to: 'none'
 
-version: 1.0.16+1
+version: 1.0.17+1
 
 environment:
-  sdk: ^3.11.5
+  sdk: ^3.11.0
+  flutter: ">=3.41.0"
 
 dependencies:
   flutter:

@@ -1,7 +1,13 @@
-sonar-project.properties
 build/
 .dart_tool/
+.test/
+.scannerwork/
 packaging_output/
+artifacts/
+coverage/
 .flutter-plugins-dependencies
+test/golden/failures/
 __pycache__/
 *.pyc
+*.bak
+*.log
